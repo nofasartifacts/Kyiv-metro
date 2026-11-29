@@ -78,6 +78,8 @@ async function send(v) {
 }
 function render() {
   const m = $("main"); document.body.classList.remove("win");
+  if (live && live.kind === "final") return renderFinal(m);
+  if (live && live.result && live.qid) return renderResult(m);
   if (!live || !live.kind || live.kind === "idle") {
     m.innerHTML = `<div class="big"><p class="hint">Ваш знак</p><div class="badge">${esc(me.who)}</div><p class="hint">Тримайте телефон поруч.<br>Питання з’явиться тут.</p></div>`;
     return;

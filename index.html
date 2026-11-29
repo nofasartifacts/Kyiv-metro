@@ -110,10 +110,11 @@ async function fbReq(method, path, body) {
   return r.json();
 }
 async function liveInit() {
+  if (location.hash !== "#live") return;
   try {
     const l = await fbReq("GET", "live");
-    LIVE.session = (l && l.session) || Date.now().toString(36);
-    await fbReq("PUT", "live", { session: LIVE.session, kind: "idle", t: Date.now() });
+    if (l && l.session) LIVE.session = l.session;
+    else { LIVE.session = Date.now().toString(36); await fbReq("PUT", "live", { session: LIVE.session, kind: "idle", t: Date.now() }); }
     LIVE.scores = (await fbReq("GET", `scores/${LIVE.session}`)) || {};
     LIVE.names = (await fbReq("GET", `names/${LIVE.session}`)) || {};
     LIVE.on = true;
