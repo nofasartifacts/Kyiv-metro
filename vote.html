@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Київ · голосування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0e12;--panel:#17191f;--line:#2a2d36;--ink:#f4f4f1;--mute:#9aa0ab;--red:#E2231A;--blue:#1C6FC2;--green:#1F9D55;--ok:#4ade80;--gold:#ffd84d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.45 "Golos Text",-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;min-height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.stripe{display:flex;height:6px}.stripe i{flex:1}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.m{width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:800 16px Unbounded,sans-serif}
+header b{font:700 15px Unbounded,sans-serif;flex:1}
+.me{font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:15px;white-space:nowrap}
+main{flex:1;padding:22px 18px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font:800 22px/1.2 Unbounded,sans-serif;margin:0}
+.hint{color:var(--mute);font-size:15px;margin:0}
+.opt{display:block;width:100%;text-align:left;font:600 18px "Golos Text",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c,#888);border-radius:12px;padding:16px 16px;min-height:58px;cursor:pointer}
+.opt.sel{background:color-mix(in srgb,var(--c,#888) 30%,var(--panel));border-color:var(--c,#888)}
+.opt:active{transform:scale(.985)}
+.row{display:flex;gap:10px;align-items:center}
+input[type=number],input[type=text]{flex:1;min-width:0;font:700 28px "Golos Text",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+input:focus{border-color:var(--gold)}
+.btn{font:700 17px "Golos Text",sans-serif;background:var(--gold);color:#111;border:0;border-radius:12px;padding:16px 18px;min-height:58px;cursor:pointer}
+.msg{font-size:15px;min-height:22px;color:var(--mute)}.msg.ok{color:var(--ok)}.msg.err{color:#ff8a80}
+.big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.badge{font:800 46px Unbounded,sans-serif}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.win{background:radial-gradient(circle at 50% 30%,#3a2f05,var(--bg) 70%)}
+.win h1{font-size:30px;color:var(--gold)}
+#fx{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:8px;vertical-align:middle}
+.dot.on{background:var(--ok)}
+footer{padding:10px 18px 16px;color:#5f6470;font-size:12px}
+</style>
+</head>
+<body>
+<div class="stripe"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--green)"></i></div>
+<header><div class="m">М</div><b>Київ · метро</b><span class="me" id="me">…</span></header>
+<main id="main"><div class="big"><p class="hint">Підключаємось…</p></div></main>
+<footer><span class="dot" id="dot"></span><span id="net">з’єднання…</span></footer>
+<canvas id="fx"></canvas>
+<script>
+{
+const FB = "https://kyiv-metro-default-rtdb.europe-west1.firebasedatabase.app";
+const ANIMALS = ["🦊","🐻","🐼","🐨","🐯","🦁","🐸","🐵","🦉","🐧","🐢","🦔","🐙","🦄","🐝","🐞","🦋","🐳","🐬","🦒","🐘","🦓","🐿️","🦜","🐺","🐰"];
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function fb(method, path, body) {
+  const r = await fetch(`${FB}/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+let pid = store.get("kv_pid");
+if (!pid) { pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set("kv_pid", pid); }
+let me = null, live = null, liveKey = "", picked = {}, lastResultKey = "";
+try { me = JSON.parse(store.get("kv_me") || "null"); } catch (e) { me = null; }
+
+async function join(session) {
+  const res = await fb("POST", `joins/${session}`, { pid, t: { ".sv": "timestamp" } });
+  const keys = Object.keys(await fb("GET", `joins/${session}`) || {}).sort();
+  const n = keys.indexOf(res.name) + 1;
+  me = { n, a: ANIMALS[(n - 1) % ANIMALS.length], session };
+  me.who = `${me.a} #${me.n}`;
+  store.set("kv_me", JSON.stringify(me));
+  picked = {};
+}
+function showMe() { $("me").textContent = me ? me.who : "…"; }
+function setNet(ok) { $("dot").className = "dot" + (ok ? " on" : ""); $("net").textContent = ok ? "на зв’язку" : "немає з’єднання, пробуємо ще…"; }
+
+async function send(v) {
+  await fb("PUT", `answers/${live.qid}/${pid}`, { v, who: me.who, t: { ".sv": "timestamp" } });
+}
+function render() {
+  const m = $("main"); document.body.classList.remove("win");
+  if (!live || !live.kind || live.kind === "idle") {
+    m.innerHTML = `<div class="big"><p class="hint">Ваш знак</p><div class="badge">${esc(me.who)}</div><p class="hint">Тримайте телефон поруч.<br>Питання з’явиться тут.</p></div>`;
+    return;
+  }
+  if (live.kind === "final") return renderFinal(m);
+  if (live.result) return renderResult(m);
+  if (!live.open) {
+    m.innerHTML = `<div class="big"><h1>Час вийшов</h1><p class="hint">${picked[live.qid] !== undefined ? "Вашу відповідь прийнято." : "Цього разу без вашої відповіді."}<br>Дивіться на екран.</p></div>`;
+    return;
+  }
+  if (live.kind === "vote") {
+    const cols = live.colors || [];
+    m.innerHTML = `<h1>${esc(live.title || "Голосуйте")}</h1><p class="hint">Можна змінити до кінця часу.</p>` +
+      (live.options || []).map((o, i) => `<button class="opt${picked[live.qid] === i ? " sel" : ""}" style="--c:${/^#[0-9a-f]{3,8}$/i.test(cols[i] || "") ? cols[i] : "#888"}" data-i="${i}">${esc(o)}</button>`).join("") +
+      `<div class="msg" id="msg"></div>`;
+    m.querySelectorAll(".opt").forEach(b => b.addEventListener("click", async () => {
+      const i = +b.dataset.i; picked[live.qid] = i;
+      m.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", +x.dataset.i === i));
+      try { await send(i); $("msg").className = "msg ok"; $("msg").textContent = "Голос прийнято"; }
+      catch (e) { $("msg").className = "msg err"; $("msg").textContent = "Не вдалося надіслати. Спробуйте ще раз."; }
+    }));
+    return;
+  }
+  if (live.kind === "guess") {
+    const min = +live.min, max = +live.max, unit = live.unit ? " " + live.unit : "";
+    m.innerHTML = `<h1>${esc(live.title || "Ваша відповідь")}</h1><p class="hint">Число від ${min} до ${max}${esc(unit)}. Можна змінити до кінця часу.</p>
+      <div class="row"><input id="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${min}–${max}" value="${picked[live.qid] ?? ""}"><button class="btn" id="go">Надіслати</button></div><div class="msg" id="msg"></div>`;
+    const inp = $("num"), msg = $("msg");
+    const go = async () => {
+      const v = Math.round(Number(String(inp.value).replace(",", ".")));
+      if (!inp.value || !isFinite(v) || v < min || v > max) { msg.className = "msg err"; msg.textContent = `Введіть число від ${min} до ${max}`; return; }
+      try { await send(v); picked[live.qid] = v; msg.className = "msg ok"; msg.textContent = `Прийнято: ${v}${unit}`; inp.blur(); }
+      catch (e) { msg.className = "msg err"; msg.textContent = "Не вдалося надіслати. Спробуйте ще раз."; }
+    };
+    $("go").addEventListener("click", go);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    inp.addEventListener("input", () => { msg.className = "msg"; msg.textContent = ""; });
+    return;
+  }
+}
+async function myScore() { try { return (await fb("GET", `scores/${live.session}/${pid}`)) || 0; } catch (e) { return null; } }
+async function renderResult(m) {
+  const r = live.result, mine = picked[live.qid];
+  if (r.type === "closest") {
+    if (r.winner === pid) {
+      celebrate();
+      m.innerHTML = `<div class="big"><div class="badge">🎉</div><h1>Ви виграли!</h1><p>Ваша відповідь: <b>${esc(r.v)}${r.unit ? " " + esc(r.unit) : ""}</b><br>Правильна: <b>${esc(r.value)}${r.unit ? " " + esc(r.unit) : ""}</b></p><p class="hint">+2 бали</p></div>`;
+      document.body.classList.add("win");
+    } else {
+      m.innerHTML = `<div class="big"><h1>Найближче — ${esc(r.who)}</h1><p class="hint">Правильна відповідь: ${esc(r.value)}${r.unit ? " " + esc(r.unit) : ""}${mine !== undefined ? `<br>Ваша: ${esc(mine)}${r.unit ? " " + esc(r.unit) : ""}` : ""}</p></div>`;
+    }
+    return;
+  }
+  if (r.type === "answer") {
+    const ok = mine === r.answer;
+    m.innerHTML = `<div class="big"><h1>${mine === undefined ? "Правильна відповідь" : ok ? "Правильно! +1 бал" : "Не цього разу"}</h1><p class="hint">${esc(r.label || "")}</p><p class="hint" id="sc"></p></div>`;
+  } else {
+    m.innerHTML = `<div class="big"><h1>Обрано: ${esc(r.label || "")}</h1><p class="hint">Дивіться на екран.</p><p class="hint" id="sc"></p></div>`;
+  }
+  const sc = await myScore(); if (sc !== null && $("sc")) $("sc").textContent = `Ваші бали: ${sc}`;
+}
+async function renderFinal(m) {
+  const top = live.top || [], place = top.findIndex(t => t.pid === pid);
+  if (place >= 0) {
+    celebrate();
+    document.body.classList.add("win");
+    m.innerHTML = `<div class="big"><div class="badge">${["🥇", "🥈", "🥉"][place]}</div><h1>${place + 1} місце!</h1><p>Бали: <b>${esc(top[place].pts)}</b></p><p class="hint">Ви серед найкращих пасажирів вечора.</p></div>`;
+  } else {
+    const sc = await myScore();
+    m.innerHTML = `<div class="big"><h1>Дякуємо за поїздку!</h1><p class="hint">${sc !== null ? `Ваші бали: ${sc}` : ""}</p><p class="hint">Приїжджайте в Київ.</p></div>`;
+  }
+}
+let fxT = 0;
+function celebrate() {
+  const c = $("fx"), g = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; g.scale(dpr, dpr);
+  const cols = ["#E2231A", "#1C6FC2", "#1F9D55", "#ffd84d", "#ffffff"];
+  const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 12, vy: -Math.random() * 12 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now(); fxT = t0;
+  const step = now => {
+    if (fxT !== t0) return;
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of P) { p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); g.restore(); }
+    if (now - t0 < 5000) requestAnimationFrame(step); else g.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  requestAnimationFrame(step);
+}
+async function tick() {
+  try {
+    const l = await fb("GET", "live");
+    setNet(true);
+    if (!l || !l.session) { if (liveKey !== "wait") { liveKey = "wait"; $("main").innerHTML = `<div class="big"><h1>Ще не почали</h1><p class="hint">Сторінка оновиться сама, коли презентація почнеться.</p></div>`; } setTimeout(tick, 2000); return; }
+    if (!me || me.session !== l.session) await join(l.session);
+    showMe();
+    const resultKey = l && l.result ? l.qid + ":" + JSON.stringify(l.result) : "";
+    const key = JSON.stringify(l && { k: l.kind, q: l.qid, o: l.open, r: resultKey, top: l.top && l.top.length });
+    if (key !== liveKey) { liveKey = key; live = l || {}; if (me) render(); }
+  } catch (e) { setNet(false); }
+  setTimeout(tick, 1000);
+}
+tick();
+}
+</script>
+</body>
+</html>
