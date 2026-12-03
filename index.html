@@ -36,16 +36,16 @@ const LINES = {
       options: ["Від хрещення Русі", "Від Хрещатого яру, який перетинали інші яри", "Від хреста апостола Андрія"], answer: 1,
       reveal: "Від Хрещатого яру (Хрещатої долини) і струмка Хрещатик. Під містом досі течуть десятки річок у колекторах.", photos: ["khreshchatyk"] },
     { name: "Арсенальна", kind: "closest", dive: true, title: "Як глибоко ми зараз під землею?", min: 10, max: 200, value: 105,
-      reveal: "Близько 105 м — одна з найглибших станцій метро у світі." },
+      reveal: "105,5 м — одна з найглибших станцій метро у світі.", photos: ["arsenalna-1", "arsenalna-2"] },
     { name: "Арсенальна · вихід", kind: "fact", title: "Перекус на виході з метро: Kyiv Food Market",
-      body: ["Фудхол приблизно за 200 м від станції «Арсенальна».",
+      body: ["Фудхол за 200 м від станції «Арсенальна».",
              "Корпус № 5 колишнього військового арсеналу, збудований наприкінці XVIII століття.",
              "Відкрився у 2019 році: 2000 м², два поверхи, понад 20 закладів. Наприкінці 2025 року його оновили."],
       photos: ["food-market-1", "food-market-2", "food-market-3"] },
     { name: "Дніпро", kind: "fact", arrive: "daybreak", art: "bridge", title: "Потяг виїжджає з-під землі",
       body: ["На станції «Дніпро» потяг виходить із тунелю і їде мостом над річкою."] },
     { name: "Гідропарк", kind: "closest", islands: true, arrive: "fade", title: "Скільки островів у межах Києва?", min: 5, max: 80, value: 34,
-      reveal: "34 острови. На 30 з них можна дістатися лише по воді." }
+      reveal: "34 острови. На 30 з них можна дістатися лише по воді.", photos: ["hidropark-1", "hidropark-2"] }
   ]},
   blue: { name: "Синя лінія", sub: "Старий Київ", color: "#1C6FC2", stations: [
     { name: "Контрактова площа", kind: "fact", title: "Контрактові ярмарки",
@@ -61,17 +61,17 @@ const LINES = {
   green: { name: "Зелена лінія", sub: "Легенди і нове місто", color: "#1F9D55", stations: [
     { name: "Золоті ворота", kind: "myth", title: "Міф чи факт?", statement: "Золоті ворота колись були вкриті золотом.",
       options: ["Міф", "Факт"], answer: 0,
-      reveal: "Міф. Слідів позолоти на брамі не знайшли. Назву, ймовірно, взяли від Золотих воріт Константинополя.", photos: ["zoloti-vorota"] },
+      reveal: "Міф. Слідів позолоти на брамі не знайшли. Назву взяли від Золотих воріт Константинополя.", photos: ["zoloti-vorota"] },
     { name: "Кловська", kind: "fact", title: "Місто над річками",
       body: ["Станцію названо на честь місцевості Клов. «Клов» означає «вода» або «волога».",
-             "Під Києвом течуть десятки підземних річок."], photos: ["klov"] },
+             "Під Києвом течуть десятки підземних річок."], photos: ["klov-1", "klov-2"] },
     { name: "Печерська", kind: "quiz", art: "caves", title: "Звідки назва «Печерськ»?",
       options: ["Від печер Києво-Печерської лаври", "Від печей, у яких пекли хліб", "Від прізвища купця"], answer: 0,
       reveal: "Від печер Лаври. Лавра і Софійський собор — у списку Світової спадщини ЮНЕСКО." },
     { name: "Осокорки · Позняки", kind: "fact", title: "Села, які стали Києвом",
       body: ["Лівий берег почали приєднувати лише у 1920-х.",
              "Троєщина, Осокорки, Жуляни, Позняки, Бортничі — колись окремі села.",
-             "Бортничі: від бортників — лісових бджолярів. Частина Києва з 1988 року."], photos: ["livyi-bereh"] }
+             "Бортничі: від бортників — лісових бджолярів. Частина Києва з 1988 року."], photos: ["livyi-bereh-1", "livyi-bereh-2"] }
   ]}
 };
 
@@ -79,12 +79,12 @@ const SHAPES = {"human":{"d":"M7.5 0c.97 0 1.75.78 1.75 1.75S8.47 3.5 7.5 3.5c-.
 const SHP = {};
 const shapePath = k => SHP[k] || (SHP[k] = new Path2D(SHAPES[k].d));
 const DIVE_OBJECTS = [
-  { k: "human", label: "Людина", h: 1.8, pre: "≈" },
+  { k: "human", label: "Людина", h: 1.8 },
   { k: "elephant", label: "Африканський слон", h: 4, pre: "до " },
   { k: "giraffe", label: "Жираф", h: 5.5, pre: "до " },
-  { k: "house", label: "Двоповерховий будинок", h: 8, pre: "≈" },
-  { k: "tree", label: "Кінський каштан", h: 25, pre: "≈" },
-  { k: "apts", label: "9-поверховий будинок", h: 27, pre: "≈" },
+  { k: "house", label: "Двоповерховий будинок", h: 8 },
+  { k: "tree", label: "Кінський каштан", h: 25 },
+  { k: "apts", label: "9-поверховий будинок", h: 27 },
   { k: "arc", label: "Тріумфальна арка (Париж)", h: 50 },
   { k: "pisa", label: "Пізанська вежа", h: 56 },
   { k: "bell", label: "Дзвіниця Софійського собору", h: 76 },
@@ -546,7 +546,7 @@ function dStation(now) {
   const s = S, L = LINES[s.line], st = L.stations[s.idx];
   if (st.dive && s.dive) { dDive(s, st, now); return; }
   stationHeader(st.name, `${L.name} · станція ${s.idx + 1} з ${L.stations.length}`, L.color, KIND[st.kind]);
-  const x = MX, w = Math.min(W - 2 * MX, 150 * U); let y = 30 * U;
+  const x = MX; let w = Math.min(W - 2 * MX, 150 * U), y = 30 * U;
   y += para(st.title, x, y, 4.4 * U, w, { w: 700 }) + 2 * U;
   if (st.kind === "fact") {
     const ph = photosFor(st), bw = ph.length ? w * .52 : w, y0 = y;
@@ -559,6 +559,8 @@ function dStation(now) {
     if (ph.length) drawPhotos(ph, x + bw + 3 * U, y0, w - bw - 3 * U, 86 * U - y0, now, s.t0);
     if (st.art === "bridge") dBridge(x, y + 1 * U, w, 86 * U - y - 1 * U, now, L.color);
   } else if (st.kind === "closest") {
+    const ph = s.isl ? [] : photosFor(st), y0 = y;
+    if (ph.length) { drawPhotos(ph, x + w * .52 + 3 * U, y0, w * .48 - 3 * U, 86 * U - y0, now, s.t0); w = w * .52; }
     if (s.guess && !s.isl) {
       const g = s.guess;
       T(g.done ? `Здогадок: ${g.list.length}` : `Вводьте число на телефонах · ${Math.ceil(g.left / 4)} с · здогадок: ${g.list.length}`, x, y, 2.2 * U, { color: "#c3c8d0", base: "top" });
@@ -593,8 +595,19 @@ const COMMONS = {
   "food-market-1": { hash: "a/a1", file: "Киев,_2020_(16).jpg", credit: "Фото: V_Sykov · CC BY 2.0 · Wikimedia Commons" },
   "kontraktova": { hash: "6/63", file: "Контрактовий_будинок_(Київ)_001.JPG", credit: "Фото: Kiyanka · CC BY-SA 4.0 · Wikimedia Commons" },
   "lybid": { hash: "d/d3", file: "Лыбедь_после_сильного_дождя_-_Lybid_river_after_a_heavy_rain_-_panoramio.jpg", credit: "Фото: Matvey Andreyev · CC BY 3.0 · Wikimedia Commons" },
-  "zoloti-vorota": { hash: "8/8a", file: "Golden_Gate_Kiev_2018_G1.jpg", credit: "Фото: George Chernilevsky · суспільне надбання · Wikimedia Commons" }
+  "zoloti-vorota": { hash: "8/8a", file: "Golden_Gate_Kiev_2018_G1.jpg", credit: "Фото: George Chernilevsky · суспільне надбання · Wikimedia Commons" },
+  "arsenalna-1": { hash: "6/62", file: "Escalators_at_the_deepest_metro_station_of_the_world_Arsenalna_(105.5m)_(8601894844).jpg", credit: "Фото: Jorge Láscar · CC BY 2.0 · Wikimedia Commons" },
+  "arsenalna-2": { hash: "8/8b", file: "2019-07-18_Arsenalna_Metro_Station_platform.jpg", credit: "Фото: Maksym Kozlenko · CC BY-SA 4.0 · Wikimedia Commons" },
+  "hidropark-1": { hash: "0/0d", file: "Гідропарк._Дніпровський_район.jpg", credit: "Фото: Plokhish · CC BY-SA 4.0 · Wikimedia Commons" },
+  "hidropark-2": { hash: "4/41", file: "Kiev_Hydropark_Beach_-_Summer_2008_01.jpg", credit: "Фото: Maksym Kozlenko · CC0 · Wikimedia Commons" },
+  "klov-1": { hash: "9/97", file: "Klovska_metro_station_Kiev_2010_03.jpg", credit: "Фото: AMY · CC BY-SA 3.0 · Wikimedia Commons" },
+  "klov-2": { hash: "2/26", file: "Кловская_04.jpg", credit: "Фото: Antares 610 · CC0 · Wikimedia Commons" },
+  "livyi-bereh-1": { hash: "5/58", file: "Восточные_Позняки.jpg", credit: "Фото: Artemka · CC BY-SA 4.0 · Wikimedia Commons" },
+  "livyi-bereh-2": { hash: "3/3b", file: "Вул._Трускавецька.jpg", credit: "Фото: Artemco · CC BY-SA 4.0 · Wikimedia Commons" },
+  "vokzalna-1": { hash: "8/8e", file: "Вокзал_залізничний_5.jpg", credit: "Фото: Волтарс · CC BY-SA 4.0 · Wikimedia Commons" },
+  "vokzalna-2": { hash: "6/62", file: "Вокзал_залізничний_1.jpg", credit: "Фото: Волтарс · CC BY-SA 4.0 · Wikimedia Commons" }
 };
+const END_PHOTOS = ["vokzalna-1", "vokzalna-2"];
 function photoUrls(name) {
   const list = [{ src: PHOTO_DIR + name + ".jpg", credit: "" }], c = COMMONS[name];
   if (c) {
@@ -625,19 +638,22 @@ function photoGet(name) {
 function photosFor(st) { return (st.photos || []).map(photoGet).filter(p => p.ok); }
 function drawPhotos(list, x, y, w, h, now, t0) {
   if (!list.length || w < 12 * U || h < 12 * U) return;
-  const per = 6000, fd = 1200, t = Math.max(0, now - t0), n = list.length, i = Math.floor(t / per) % n, f = (t % per) / per, a0 = ctx.globalAlpha;
+  const per = 6000, fd = 1200, t = Math.max(0, now - t0), n = list.length, i = Math.floor(t / per) % n, f = (t % per) / per, a0 = ctx.globalAlpha, e = ease(Math.min(1, t / 700));
+  const ae = a0 * e; x += (1 - e) * 6 * U; ctx.globalAlpha = ae;
   ctx.save(); rr(x, y, w, h, 1.6 * U); ctx.clip();
   ctx.fillStyle = "#101216"; ctx.fillRect(x, y, w, h);
-  const draw = (p, al, z) => { const im = p.img, sc = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; ctx.globalAlpha = a0 * al; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
-  draw(list[i], Math.min(1, t / 600), 1.02 + .06 * f);
+  const draw = (p, al, z) => { const im = p.img, sc = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; ctx.globalAlpha = ae * al; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+  draw(list[i], 1, 1.02 + .06 * f);
   if (n > 1 && t % per > per - fd) draw(list[(i + 1) % n], ease((t % per - (per - fd)) / fd), 1.02);
   const cur = t % per > per - fd / 2 && n > 1 ? list[(i + 1) % n] : list[i];
-  ctx.globalAlpha = a0;
+  ctx.globalAlpha = ae;
   if (cur.credit) { const g = ctx.createLinearGradient(0, y + h - 6 * U, 0, y + h); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.6)"); ctx.fillStyle = g; ctx.fillRect(x, y + h - 6 * U, w, 6 * U); T(cur.credit, x + w - 1.4 * U, y + h - 1.3 * U, 1.3 * U, { align: "right", color: "rgba(255,255,255,.8)" }); }
   ctx.restore();
-  rr(x, y, w, h, 1.6 * U); ctx.lineWidth = .2 * U; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.stroke();
+  ctx.globalAlpha = ae; rr(x, y, w, h, 1.6 * U); ctx.lineWidth = .2 * U; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.stroke();
+  ctx.globalAlpha = a0;
 }
 for (const L of Object.values(LINES)) for (const st of L.stations) (st.photos || []).forEach(photoGet);
+END_PHOTOS.forEach(photoGet);
 
 const bridgeCache = { key: "", c: null };
 function bridgeBase(bw, bh) {
@@ -1285,11 +1301,12 @@ function dEnd(now) {
   stationHeader("Вокзальна", "Червона лінія · кінцева нашої подорожі", LINES.red.color, "Кінцева");
   const x = MX, w = W - 2 * MX; let y = 30 * U;
   y += para("Поруч — вокзал. Звідси потяг їде до наступного міста.", x, y, 4 * U, w, { w: 700 }) + 2 * U;
+  const ph = END_PHOTOS.map(photoGet).filter(p => p.ok), lw = ph.length ? w * .56 : w;
+  if (ph.length) drawPhotos(ph, x + lw + 3 * U, y, w - lw - 3 * U, 88 * U - y, now, S.t0);
   T("Ваш маршрут сьогодні:", x, y, 2.2 * U, { color: "#c3c8d0", base: "top" }); y += 4 * U;
   for (const k of visited) {
     const L = LINES[k], pw = pill(L.name, x, y, L.color);
-    para(L.stations.map(s2 => s2.name).join("  →  "), x + pw + 2 * U, y + .4 * U, 2.3 * U, w - pw - 2 * U);
-    y += 6 * U;
+    y += Math.max(6 * U, para(L.stations.map(s2 => s2.name).join("  →  "), x + pw + 2 * U, y + .4 * U, 2.3 * U, lw - pw - 2 * U) + 2.6 * U);
   }
   const top = topThree();
   if (top.length) {
