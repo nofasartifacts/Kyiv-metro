@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Київ — метро-подорож (чернетка)</title>
+<title>Київ — метро-подорож</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
@@ -11,7 +11,6 @@
 html,body{margin:0;height:100%;background:#0b0c10;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #gl,#fb{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
 #fb{display:none}
-.draft{position:fixed;top:10px;left:12px;font:12px -apple-system,sans-serif;color:#ffd84d;opacity:.75;z-index:60}
 #help{position:fixed;left:12px;bottom:8px;font:12px -apple-system,sans-serif;color:#ffffff55;z-index:55;transition:opacity 1s}
 #touch{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:none;gap:6px;z-index:70;transition:opacity .4s}
 body.touch #touch{display:flex}
@@ -26,53 +25,53 @@ body.touch #help{display:none}
 <body>
 <canvas id="gl"></canvas>
 <canvas id="fb"></canvas>
-<div class="draft">ЧЕРНЕТКА · голоси симульовані · факти не перевірені</div>
 <div id="touch"><button class="arrow" data-a="back" aria-label="Назад">‹</button><button data-a="end">Вокзальна</button><button data-a="fs" aria-label="На весь екран">⛶</button><button class="arrow" data-a="next" aria-label="Далі">›</button></div>
 <div id="rotate">↻ Поверніть телефон горизонтально — так слайди більші.<br>Торкніться слайда або свайпніть, щоб гортати.</div>
-<div id="help">→ / пробіл — далі · ← — назад · 1 2 3 — додати голос · E — одразу на Вокзальну · F — на весь екран</div>
+<div id="help">→ / пробіл — далі · ← — назад · E — одразу на Вокзальну · F — на весь екран · M — музика · [ ] — гучність</div>
 <script>
 {
 const LINES = {
   red: { name: "Червона лінія", sub: "Центр і річка", color: "#E2231A", stations: [
     { name: "Хрещатик", kind: "quiz", title: "Звідки назва «Хрещатик»?",
       options: ["Від хрещення Русі", "Від Хрещатого яру, який перетинали інші яри", "Від хреста апостола Андрія"], answer: 1,
-      reveal: "Від Хрещатого яру та річки Хрещатик. Під містом досі течуть десятки річок у колекторах." },
+      reveal: "Від Хрещатого яру (Хрещатої долини) і струмка Хрещатик. Під містом досі течуть десятки річок у колекторах.", photos: ["khreshchatyk"] },
     { name: "Арсенальна", kind: "closest", dive: true, title: "Як глибоко ми зараз під землею?", min: 10, max: 200, value: 105,
       reveal: "Близько 105 м — одна з найглибших станцій метро у світі." },
-    { name: "Арсенальна · вихід", kind: "fact", title: "Перекус на виході з метро",
-      body: ["Київський торт (1956) — за легендою, з’явився через помилку кондитерів",
-             "Котлета по-київськи — у 1979 році стала першою охолодженою готовою стравою Marks & Spencer",
-             "Перепічка — одне віконце з 1981 року"] },
+    { name: "Арсенальна · вихід", kind: "fact", title: "Перекус на виході з метро: Kyiv Food Market",
+      body: ["Фудхол приблизно за 200 м від станції «Арсенальна».",
+             "Корпус № 5 колишнього військового арсеналу, збудований наприкінці XVIII століття.",
+             "Відкрився у 2019 році: 2000 м², два поверхи, понад 20 закладів. Наприкінці 2025 року його оновили."],
+      photos: ["food-market-1", "food-market-2", "food-market-3"] },
     { name: "Дніпро", kind: "fact", arrive: "daybreak", art: "bridge", title: "Потяг виїжджає з-під землі",
       body: ["На станції «Дніпро» потяг виходить із тунелю і їде мостом над річкою."] },
-    { name: "Гідропарк", kind: "closest", islands: true, arrive: "fade", title: "Скільки островів на Дніпрі в межах Києва?", min: 5, max: 80, value: 30,
-      reveal: "Понад 30. За 15 хвилин від центру — дикий пляж у лісі." }
+    { name: "Гідропарк", kind: "closest", islands: true, arrive: "fade", title: "Скільки островів у межах Києва?", min: 5, max: 80, value: 34,
+      reveal: "34 острови. На 30 з них можна дістатися лише по воді." }
   ]},
   blue: { name: "Синя лінія", sub: "Старий Київ", color: "#1C6FC2", stations: [
     { name: "Контрактова площа", kind: "fact", title: "Контрактові ярмарки",
       body: ["Понад сто років, з кінця XVIII століття, на Подолі проходили Контрактові ярмарки.",
-             "Звідси назви Контрактова площа і Контрактовий будинок."] },
+             "Звідси назви Контрактова площа і Контрактовий будинок."], photos: ["kontraktova"] },
     { name: "Поштова площа", kind: "first", art: "funicular", title: "Що з’явилося раніше?",
       options: ["Фунікулер", "Електричний трамвай"], answer: 1,
       reveal: "Трамвай — 1892 рік (коні не витягували вагони на пагорби). Фунікулер — 1905." },
     { name: "Либідська", kind: "myth", title: "Міф чи факт?", statement: "Річка Либідь досі тече під Києвом.",
       options: ["Міф", "Факт"], answer: 1,
-      reveal: "Факт. Либідь, як і Клов та Глибочиця, тече в колекторах під містом." }
+      reveal: "Факт. Із 17 км Либеді в природному руслі лишилися сотні метрів — решта в бетоні й колекторах. Клов і Глибочиця теж течуть у колекторах.", photos: ["lybid"] }
   ]},
   green: { name: "Зелена лінія", sub: "Легенди і нове місто", color: "#1F9D55", stations: [
     { name: "Золоті ворота", kind: "myth", title: "Міф чи факт?", statement: "Золоті ворота колись були вкриті золотом.",
       options: ["Міф", "Факт"], answer: 0,
-      reveal: "Міф. Назву взяли від Золотих воріт Константинополя." },
+      reveal: "Міф. Слідів позолоти на брамі не знайшли. Назву, ймовірно, взяли від Золотих воріт Константинополя.", photos: ["zoloti-vorota"] },
     { name: "Кловська", kind: "fact", title: "Місто над річками",
       body: ["Станцію названо на честь місцевості Клов. «Клов» означає «вода» або «волога».",
-             "Під Києвом течуть десятки підземних річок."] },
+             "Під Києвом течуть десятки підземних річок."], photos: ["klov"] },
     { name: "Печерська", kind: "quiz", art: "caves", title: "Звідки назва «Печерськ»?",
       options: ["Від печер Києво-Печерської лаври", "Від печей, у яких пекли хліб", "Від прізвища купця"], answer: 0,
       reveal: "Від печер Лаври. Лавра і Софійський собор — у списку Світової спадщини ЮНЕСКО." },
     { name: "Осокорки · Позняки", kind: "fact", title: "Села, які стали Києвом",
       body: ["Лівий берег почали приєднувати лише у 1920-х.",
              "Троєщина, Осокорки, Жуляни, Позняки, Бортничі — колись окремі села.",
-             "Бортничі: від бортників — лісових бджолярів. Частина Києва з 1988 року."] }
+             "Бортничі: від бортників — лісових бджолярів. Частина Києва з 1988 року."], photos: ["livyi-bereh"] }
   ]}
 };
 
@@ -80,12 +79,12 @@ const SHAPES = {"human":{"d":"M7.5 0c.97 0 1.75.78 1.75 1.75S8.47 3.5 7.5 3.5c-.
 const SHP = {};
 const shapePath = k => SHP[k] || (SHP[k] = new Path2D(SHAPES[k].d));
 const DIVE_OBJECTS = [
-  { k: "human", label: "Людина", h: 1.8 },
-  { k: "elephant", label: "Слон", h: 3.5 },
-  { k: "giraffe", label: "Жираф", h: 5.5 },
-  { k: "house", label: "Двоповерховий будинок", h: 8 },
-  { k: "tree", label: "Каштан", h: 25 },
-  { k: "apts", label: "9-поверховий будинок", h: 28 },
+  { k: "human", label: "Людина", h: 1.8, pre: "≈" },
+  { k: "elephant", label: "Африканський слон", h: 4, pre: "до " },
+  { k: "giraffe", label: "Жираф", h: 5.5, pre: "до " },
+  { k: "house", label: "Двоповерховий будинок", h: 8, pre: "≈" },
+  { k: "tree", label: "Кінський каштан", h: 25, pre: "≈" },
+  { k: "apts", label: "9-поверховий будинок", h: 27, pre: "≈" },
   { k: "arc", label: "Тріумфальна арка (Париж)", h: 50 },
   { k: "pisa", label: "Пізанська вежа", h: 56 },
   { k: "bell", label: "Дзвіниця Софійського собору", h: 76 },
@@ -93,6 +92,7 @@ const DIVE_OBJECTS = [
   { k: "mother", label: "Батьківщина-мати", h: 102 }
 ];
 let DIVE_W = 0;
+const fmtH = o => (o.pre || "") + String(o.h).replace(".", ",") + " м";
 for (const o of DIVE_OBJECTS) { const b = SHAPES[o.k].b; o.w = o.h * (b[2] - b[0]) / (b[3] - b[1]); if (DIVE_W) DIVE_W += Math.max(3, o.h * .12); o.x = DIVE_W + o.w / 2; DIVE_W += o.w; }
 
 
@@ -102,6 +102,7 @@ const PLAYERS = ANIMALS.map((a, i) => a + " #" + (i + 1));
 const wins = {};
 const FB = "https://kyiv-metro-default-rtdb.europe-west1.firebasedatabase.app";
 const LIVE = { on: false, session: null, n: 0, scores: {}, names: {}, phones: 0, es: null, toast: "", toastT: 0 };
+function toast(msg) { LIVE.toast = msg; LIVE.toastT = performance.now(); }
 async function fbReq(method, path, body) {
   const r = await fetch(`${FB}/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!r.ok) throw new Error("fb " + r.status);
@@ -116,15 +117,14 @@ async function liveInit() {
     LIVE.scores = (await fbReq("GET", `scores/${LIVE.session}`)) || {};
     LIVE.names = (await fbReq("GET", `names/${LIVE.session}`)) || {};
     LIVE.on = true;
-    document.querySelector(".draft").textContent = "ЧЕРНЕТКА · голоси наживо · факти не перевірені";
+    toast("Голосування наживо: базу підключено");
     setInterval(async () => { if (S.screen !== "qr") return; try { LIVE.phones = Object.keys((await fbReq("GET", `joins/${LIVE.session}`)) || {}).length; } catch (e) {} }, 3000);
-  } catch (e) { LIVE.on = false; }
+  } catch (e) { LIVE.on = false; toast("Немає зв’язку з базою: голоси симульовані"); }
 }
 async function liveReset() {
   if (!LIVE.on) return;
   LIVE.session = Date.now().toString(36); LIVE.scores = {}; LIVE.names = {}; LIVE.phones = 0;
-  try { await fbReq("PUT", "live", { session: LIVE.session, kind: "idle", t: Date.now() }); LIVE.toast = "Нова сесія: телефони отримають нові знаки"; } catch (e) { LIVE.toast = "Немає зв’язку з базою"; }
-  LIVE.toastT = performance.now();
+  try { await fbReq("PUT", "live", { session: LIVE.session, kind: "idle", t: Date.now() }); toast("Нова сесія: телефони отримають нові знаки"); } catch (e) { toast("Немає зв’язку з базою"); }
 }
 function livePatch(obj) { if (LIVE.on) fbReq("PATCH", "live", obj).catch(() => {}); }
 function liveOpen(meta, onAnswers) {
@@ -344,7 +344,7 @@ function trans(kind, mutate, dur = DUR[kind], extra = {}) {
 function go(next, kind = "fade") {
   hist.push(S);
   next.t0 = performance.now();
-  return trans(kind, () => { S = next; if (next.screen === "end") liveFinal(); });
+  return trans(kind, () => { S = next; if (next.screen === "end") liveFinal(); setTimeout(() => autoStart(next), 0); });
 }
 function back() {
   if (busy || !hist.length) return;
@@ -419,7 +419,7 @@ function drawOptions(labels, colors, x, y, w, v, o = {}) {
       ctx.save(); rr(x, yy, w, rowH, 1.2 * U); ctx.clip(); ctx.fillStyle = colors[i]; ctx.globalAlpha *= .32; ctx.fillRect(x, yy, w * v.shown[i] / tot, rowH); ctx.restore();
       T(String(v.counts[i]), x + w - 2.2 * U, yy + rowH / 2, size * .8, { align: "right", base: "middle", color: "#c3c8d0", w: 600 });
     }
-    T(lab, x + 2.6 * U, yy + rowH / 2, size, { w: 600, base: "middle", maxW: w - 12 * U });
+    T(lab, x + 2.6 * U, yy + rowH / 2, size, { w: 600, base: "middle", maxW: w - (i === o.reserve ? 30 : 12) * U });
     const hl = v && v.done && (ans >= 0 ? i === ans : i === v.win);
     if (hl) { rr(x, yy, w, rowH, 1.2 * U); ctx.lineWidth = .45 * U; ctx.strokeStyle = ans >= 0 ? "#4ade80" : colors[i]; ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -453,7 +453,7 @@ function dIntro(now) {
   if (t > 2) for (const [a, b] of [[.6, .76], [.72, .76], [.72, .84]]) { ctx.beginPath(); ctx.arc(a * W, b * H, 1.5 * U, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = .5 * U; ctx.strokeStyle = "#08090c"; ctx.stroke(); }
   pill("Інтергромадська ніч", MX, 16 * U, "#ffffff22");
   T("КИЇВ", MX - .6 * U, 50 * U, 24 * U, { w: 800, disp: true });
-  T("Хто ми · звідки · що презентуємо (текст — Стелла)", MX, 56 * U, 2.6 * U, { color: "#aab0bb", base: "top" });
+  para("Три лінії: зелена, червона й синя. На кожній зупинці — факт чи легенда, які можна перевірити прямо зараз.", MX, 56 * U, 2.6 * U, Math.min(W - 2 * MX, 105 * U), { color: "#aab0bb" });
   ctx.globalAlpha = .55 + .45 * Math.sin(t * 3);
   T("Обережно, двері зачиняються  →", MX, 88 * U, 2.6 * U, { w: 600 });
   ctx.globalAlpha = 1;
@@ -539,7 +539,7 @@ function dHub(now) {
   lab("Червона", [60, 270], "left"); lab("Синя", [545, 60], "left"); lab("Зелена", [930, 560], "right");
   const rx = mx + mw + 4 * U, rw = W - MX - rx;
   const res = drawOptions(S.list.map(l => l.label), S.list.map(l => l.color), rx, 32 * U, rw, S.vote, { rowH: 8.5 * U, size: 2.4 * U });
-  T(S.vote ? voteStatus(S.vote) : "Натисніть → щоб почати голосування", rx, res.bottom + 1 * U, 2 * U, { color: "#9aa0ab", base: "top" });
+  T(S.vote ? voteStatus(S.vote) : S.list.length === 1 && S.list[0].key === "end" ? "→ — їдемо на Вокзальну" : "→ — почати голосування", rx, res.bottom + 1 * U, 2 * U, { color: "#9aa0ab", base: "top" });
 }
 
 function dStation(now) {
@@ -549,12 +549,14 @@ function dStation(now) {
   const x = MX, w = Math.min(W - 2 * MX, 150 * U); let y = 30 * U;
   y += para(st.title, x, y, 4.4 * U, w, { w: 700 }) + 2 * U;
   if (st.kind === "fact") {
+    const ph = photosFor(st), bw = ph.length ? w * .52 : w, y0 = y;
     for (const b of st.body) {
-      const lines = wrapLines(b, 2.7 * U, w - 6 * U); const lh = 2.7 * U * 1.3, h = lines.length * lh + 3 * U;
-      panel(x, y, w, h, { bar: L.color });
+      const lines = wrapLines(b, 2.7 * U, bw - 6 * U); const lh = 2.7 * U * 1.3, h = lines.length * lh + 3 * U;
+      panel(x, y, bw, h, { bar: L.color });
       lines.forEach((l, i) => T(l, x + 3 * U, y + 1.5 * U + i * lh, 2.7 * U, { base: "top" }));
       y += h + 1.4 * U;
     }
+    if (ph.length) drawPhotos(ph, x + bw + 3 * U, y0, w - bw - 3 * U, 86 * U - y0, now, s.t0);
     if (st.art === "bridge") dBridge(x, y + 1 * U, w, 86 * U - y - 1 * U, now, L.color);
   } else if (st.kind === "closest") {
     if (s.guess && !s.isl) {
@@ -563,14 +565,16 @@ function dStation(now) {
       y += 5 * U;
       let cx = x, cy = y;
       for (const it of g.list) { const s2 = it.who; const pw = measure(s2, 1.9 * U, 700) + 3 * U; if (cx + pw > x + w) { cx = x; cy += 4.6 * U; } pill(s2, cx, cy, "#ffd84d", "left", 1.9 * U, "#111"); cx += pw + 1 * U; }
-    } else if (!s.guess) T("Натисніть → щоб почати", x, y, 2.2 * U, { color: "#9aa0ab", base: "top" });
+    } else if (!s.guess) T("→ — почати", x, y, 2.2 * U, { color: "#9aa0ab", base: "top" });
     if (s.isl) dIslands(s, st, x, y, w, now);
   } else {
     if (st.statement) y += para(st.statement, x, y, 3.8 * U, w, { w: 800 }) + 2 * U;
-    const art = ART[st.art], ow = art ? w * .5 : w;
+    const art = ART[st.art], ph = art ? [] : photosFor(st);
+    const pk = ph.length && s.revealed ? ease(Math.min(1, (now - s.revealT) / 700)) : 0, ow = art ? w * .5 : w - pk * w * .46;
     if (art) art(x + ow + 3 * U, y, w - ow - 3 * U, 86 * U - y, now, L.color, s.revealed ? s.revealT : 0);
-    const res = drawOptions(st.options, st.options.map(() => L.color), x, y, ow, s.vote, { answer: s.revealed ? st.answer : -1 });
-    s.stampXY = [x + ow - 16 * U, res.rows[st.answer]];
+    if (pk > 0) { ctx.globalAlpha = pk; drawPhotos(ph, x + ow + 3 * U, y, w - ow - 3 * U, 86 * U - y, now, s.revealT); ctx.globalAlpha = 1; }
+    const res = drawOptions(st.options, st.options.map(() => L.color), x, y, ow, s.vote, { answer: s.revealed ? st.answer : -1, reserve: s.revealed ? st.answer : -1 });
+    s.stampXY = [x + ow - 15 * U, res.rows[st.answer]];
     if (s.vote) T(voteStatus(s.vote), x, res.bottom, 2 * U, { color: "#9aa0ab", base: "top" });
     if (s.revealed) {
       stamp(s.stampXY[0], s.stampXY[1], 6 * U, now, s.revealT);
@@ -581,6 +585,34 @@ function dStation(now) {
   }
   strip(s.line, s.idx);
 }
+
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const PHOTO_DIR = "photos/", PHOTO_CREDITS = {}, PHOTO = {};
+function photoGet(name) {
+  let p = PHOTO[name];
+  if (!p) {
+    p = PHOTO[name] = { ok: false, img: new Image(), credit: PHOTO_CREDITS[name] || "" };
+    p.img.onload = () => { p.ok = true; };
+    p.img.src = PHOTO_DIR + name + ".jpg";
+  }
+  return p;
+}
+function photosFor(st) { return (st.photos || []).map(photoGet).filter(p => p.ok); }
+function drawPhotos(list, x, y, w, h, now, t0) {
+  if (!list.length || w < 12 * U || h < 12 * U) return;
+  const per = 6000, fd = 1200, t = Math.max(0, now - t0), n = list.length, i = Math.floor(t / per) % n, f = (t % per) / per, a0 = ctx.globalAlpha;
+  ctx.save(); rr(x, y, w, h, 1.6 * U); ctx.clip();
+  ctx.fillStyle = "#101216"; ctx.fillRect(x, y, w, h);
+  const draw = (p, al, z) => { const im = p.img, sc = Math.max(w / im.naturalWidth, h / im.naturalHeight) * z, dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; ctx.globalAlpha = a0 * al; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+  draw(list[i], Math.min(1, t / 600), 1.02 + .06 * f);
+  if (n > 1 && t % per > per - fd) draw(list[(i + 1) % n], ease((t % per - (per - fd)) / fd), 1.02);
+  const cur = t % per > per - fd / 2 && n > 1 ? list[(i + 1) % n] : list[i];
+  ctx.globalAlpha = a0;
+  if (cur.credit) { const g = ctx.createLinearGradient(0, y + h - 6 * U, 0, y + h); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.6)"); ctx.fillStyle = g; ctx.fillRect(x, y + h - 6 * U, w, 6 * U); T(cur.credit, x + w - 1.4 * U, y + h - 1.3 * U, 1.3 * U, { align: "right", color: "rgba(255,255,255,.8)" }); }
+  ctx.restore();
+  rr(x, y, w, h, 1.6 * U); ctx.lineWidth = .2 * U; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.stroke();
+}
+for (const L of Object.values(LINES)) for (const st of L.stations) (st.photos || []).forEach(photoGet);
 
 const bridgeCache = { key: "", c: null };
 function bridgeBase(bw, bh) {
@@ -954,7 +986,7 @@ function dIslands(s, st, x, y, w, now) {
   rr(bx, by, bw, bh, 1.6 * U); ctx.lineWidth = .25 * U; ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.stroke();
   T("Схема, не карта", bx + 1.4 * U, by + bh - 1.4 * U, 1.4 * U, { color: "rgba(255,255,255,.7)" });
   const rx = bx + bw + 4 * U, rwid = x + w - rx;
-  T(I.count + (I.final ? "+" : ""), rx, by + 11 * U, 12 * U, { w: 800, disp: true });
+  T(String(I.count), rx, by + 11 * U, 12 * U, { w: 800, disp: true });
   T("островів", rx, by + 13 * U, 2.4 * U, { color: "#9aa0ab", base: "top" });
   let cx = rx, cy = by + 19 * U;
   for (const g of I.sorted) {
@@ -1041,7 +1073,7 @@ function drawSurface(X, Y, IX, sc, gy) {
   ctx.fillStyle = "rgba(30,34,44,.8)"; for (let m = 0; m <= 5; m++) ctx.fillRect(X(fx + 1.5 + m * 3.8) - .1 * sc, Y(-4), .2 * sc, 4 * sc);
   ctx.fillStyle = "rgba(255,214,150,.55)"; for (let wx = 2; wx < 20; wx += 3.2) ctx.fillRect(X(fx + wx), Y(-7.6), 2 * sc, 1.6 * sc);
   for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? "#c0392b" : "#f1e6d2"; ctx.fillRect(X(fx + 1 + i * 3.3), Y(-4.9), 3.3 * sc, .9 * sc); }
-  if (sc > 3) { ctx.save(); ctx.shadowColor = "rgba(255,200,120,.9)"; ctx.shadowBlur = 1.5 * U; T("ФУДКОРТ · КАФЕ", X(fx + 11), Y(-8.3), 1.5 * sc, { w: 800, disp: true, align: "center", base: "middle", color: "#ffe2b0" }); ctx.restore(); }
+  if (sc > 3) { ctx.save(); ctx.shadowColor = "rgba(255,200,120,.9)"; ctx.shadowBlur = 1.5 * U; T("KYIV FOOD MARKET", X(fx + 11), Y(-8.3), 1.5 * sc, { w: 800, disp: true, align: "center", base: "middle", color: "#ffe2b0" }); ctx.restore(); }
   for (const px of [fx + 4, fx + 13.5]) drawShape("human", px, 0, 1.75, sc, X, Y, "#121620");
   for (const lx of [vx - 17, vx + 15]) {
     ctx.fillStyle = "#0b0e14"; ctx.fillRect(X(lx) - .1 * sc, Y(-6.5), .2 * sc, 6.5 * sc);
@@ -1161,7 +1193,7 @@ function dDive(s, st, now) {
   const la = 1 - cl(eB * 2.2);
   if (la > 0) for (const o of DIVE_OBJECTS) {
     const sz = 1.9 * U, th = sz * 2, ty0 = Y(F - o.h); if (ty0 < -H || ty0 > H + 5 * U || Y(F) < 0) continue;
-    const ps = pass(o), txt = `${o.label} · ${o.h} м*`, tw = measure(txt, sz, 700) + 2.6 * U;
+    const ps = pass(o), txt = `${o.label} · ${fmtH(o)}`, tw = measure(txt, sz, 700) + 2.6 * U;
     const ty = Math.max(th + 4 * U, ty0), lx = Math.min(W - PW * hud - tw / 2 - 1 * U, Math.max(tw / 2 + 1 * U, X(o.x)));
     if (X(o.x + o.w / 2) < 0 || X(o.x - o.w / 2) > W - PW * hud) continue;
     ctx.globalAlpha = la; rr(lx - tw / 2, ty - th - 1 * U, tw, th, th / 2); ctx.fillStyle = ps ? "#4ade80" : "rgba(0,0,0,.8)"; ctx.fill();
@@ -1171,7 +1203,7 @@ function dDive(s, st, now) {
     ctx.globalAlpha = cl((eB - .45) / .4);
     const rowsEnd = [-1e9, -1e9, -1e9, -1e9], fy = Y(F + 1.4) + 1.6 * U;
     for (const o of DIVE_OBJECTS) {
-      const txt = `${o.label} · ${o.h} м*`, sz = 1.55 * U, tw = measure(txt, sz, 600), cx = Math.min(W - tw / 2 - 1 * U, Math.max(tw / 2 + 1 * U, X(o.x)));
+      const txt = `${o.label} · ${fmtH(o)}`, sz = 1.55 * U, tw = measure(txt, sz, 600), cx = Math.min(W - tw / 2 - 1 * U, Math.max(tw / 2 + 1 * U, X(o.x)));
       let r = rowsEnd.findIndex(e => e < cx - tw / 2 - 1.2 * U); if (r < 0) r = rowsEnd.indexOf(Math.min(...rowsEnd));
       rowsEnd[r] = cx + tw / 2; const ly = fy + r * 2.9 * U;
       ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(X(o.x) - .08 * U, Y(F + 1.4), .16 * U, ly - Y(F + 1.4) - .3 * U);
@@ -1201,7 +1233,7 @@ function dDive(s, st, now) {
       ctx.globalAlpha = hud * (ps ? 1 : .28);
       ctx.fillStyle = ps ? "#4ade80" : "rgba(255,255,255,.4)"; ctx.beginPath(); ctx.arc(px + 3.8 * U, yy + 1.4 * U, .55 * U, 0, 7); ctx.fill();
       T(o.label, px + 5.6 * U, yy + 1.4 * U, 1.5 * U, { base: "middle", w: ps ? 700 : 400, maxW: PW - 13 * U });
-      T(o.h + " м*", W - 3 * U, yy + 1.4 * U, 1.5 * U, { base: "middle", align: "right", color: ps ? "#4ade80" : "#fff", w: 700 });
+      T(fmtH(o), W - 3 * U, yy + 1.4 * U, 1.5 * U, { base: "middle", align: "right", color: ps ? "#4ade80" : "#fff", w: 700 });
       yy += 3.4 * U;
     }
     ctx.globalAlpha = 1;
@@ -1221,7 +1253,7 @@ function dDive(s, st, now) {
     T(l1, bx + 3 * U, by + 3.2 * U, 2.2 * U, { base: "middle", w: 600 });
     T(l2, bx + 3 * U, by + 6.2 * U, 2.4 * U, { base: "middle", w: 800, color: "#4ade80" });
   }
-  T("* висоти й глибина — заглушки, перевірити · силуети: Pinhead (CC0), game-icons.net (CC BY 3.0), MingCute (Apache 2.0)", MX * .5, H - 1.6 * U, 1.25 * U, { color: "rgba(255,255,255,.5)" });
+  T("Силуети: Pinhead (CC0), game-icons.net (CC BY 3.0), MingCute (Apache 2.0)", MX * .5, H - 1.6 * U, 1.25 * U, { color: "rgba(255,255,255,.5)" });
 }
 
 function dEnd(now) {
@@ -1267,7 +1299,6 @@ function dBoard(now) {
       ctx.fillStyle = "#07080b"; ctx.fillRect(x, y + ch / 2 - .12 * U, cw, .24 * U);
     }
   });
-  T("(назва наступної команди — замінити)", gx, gy + 4 * (ch + 1.2 * U) + 1 * U, 1.8 * U, { color: "#9aa0ab", base: "top" });
   T("Приїжджайте в Київ!", W / 2, 76 * U, 5 * U, { w: 800, disp: true, align: "center" });
 }
 
@@ -1280,27 +1311,40 @@ async function next() {
   switch (s.screen) {
     case "intro": go({ screen: "qr" }, "tunnel"); break;
     case "qr":
-      if (!s.phase) { s.phase = "run"; const w = await startVote(2, 8, 26, { title: "Тест: ви були в Києві?", options: ["Так", "Ще ні"], colors: ["#4ade80", "#ffd84d"] }); if (S === s) { s.phase = "done"; livePatch({ result: { type: "vote", label: ["Так", "Ще ні"][w] } }); } }
+      if (!s.phase) qrVote(s);
       else if (s.phase === "run") { if (active) active.finish(); }
       else go({ screen: "hub" }, "fade");
       break;
     case "hub":
       if (!s.list) s.list = lineOptions();
       if (!s.phase && s.list.length === 1 && s.list[0].key === "end") go({ screen: "end" }, "tunnel");
-      else if (!s.phase) {
-        s.phase = "run";
-        const win = await startVote(s.list.length, 10, 26, { title: "Куди їдемо?", options: s.list.map(l => l.label), colors: s.list.map(l => l.color) });
-        if (S !== s) return;
-        livePatch({ result: { type: "vote", label: s.list[win].label } });
-        await sleep(1200); if (S !== s) return;
-        const pick = s.list[win];
-        if (pick.key === "end") go({ screen: "end" }, "tunnel");
-        else { visited.add(pick.key); go({ screen: "station", line: pick.key, idx: 0 }, "flaps"); }
-      } else if (s.phase === "run" && active) active.finish();
+      else if (!s.phase) hubVote(s);
+      else if (s.phase === "run" && active) active.finish();
       break;
     case "station": stationNext(s); break;
     case "end": go({ screen: "handoff" }, "flaps"); break;
   }
+}
+async function qrVote(s) {
+  s.phase = "run";
+  const w = await startVote(2, LIVE.on ? 60 : 10, 26, { title: "Тест: ви були в Києві?", options: ["Так", "Ще ні"], colors: ["#4ade80", "#ffd84d"] });
+  if (S === s) { s.phase = "done"; livePatch({ result: { type: "vote", label: ["Так", "Ще ні"][w] } }); }
+}
+async function hubVote(s) {
+  s.phase = "run";
+  const win = await startVote(s.list.length, 10, 26, { title: "Куди їдемо?", options: s.list.map(l => l.label), colors: s.list.map(l => l.color) });
+  if (S !== s) return;
+  livePatch({ result: { type: "vote", label: s.list[win].label } });
+  await sleep(1200); if (S !== s) return;
+  const pick = s.list[win];
+  if (pick.key === "end") go({ screen: "end" }, "tunnel");
+  else { visited.add(pick.key); go({ screen: "station", line: pick.key, idx: 0 }, "flaps"); }
+}
+function autoStart(s) {
+  if (S !== s || s.phase) return;
+  if (s.screen === "qr") qrVote(s);
+  else if (s.screen === "hub") { if (!s.list) s.list = lineOptions(); if (!(s.list.length === 1 && s.list[0].key === "end")) hubVote(s); }
+  else if (s.screen === "station" && LINES[s.line].stations[s.idx].kind !== "fact") stationNext(s);
 }
 async function stationNext(s) {
   const L = LINES[s.line], st = L.stations[s.idx];
@@ -1370,8 +1414,36 @@ Promise.race([
   sleep(3000)
 ]).then(() => walls0.clear());
 
+const MUSIC = { el: null, on: false, name: "", vol: .3, raf: 0 };
+const musicPick = document.createElement("input");
+musicPick.type = "file"; musicPick.accept = "audio/*"; musicPick.style.display = "none"; document.body.appendChild(musicPick);
+musicPick.addEventListener("click", e => e.stopPropagation());
+function musicFade(to, ms) {
+  const el = MUSIC.el, from = el.volume, t0 = performance.now();
+  cancelAnimationFrame(MUSIC.raf);
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); el.volume = from + (to - from) * k; if (k < 1) MUSIC.raf = requestAnimationFrame(step); else if (to === 0) el.pause(); };
+  step();
+}
+function musicPlay() {
+  if (!MUSIC.el) return;
+  if (MUSIC.el.paused) MUSIC.el.volume = 0;
+  MUSIC.el.play().then(() => { MUSIC.on = true; musicFade(MUSIC.vol, 1500); toast("Музика: " + MUSIC.name); }).catch(() => toast("Не вдалося відтворити файл"));
+}
+function musicStop() { if (!MUSIC.el || !MUSIC.on) return; MUSIC.on = false; musicFade(0, 1200); toast("Музику вимкнено"); }
+musicPick.addEventListener("change", () => {
+  const f = musicPick.files && musicPick.files[0]; if (!f) return;
+  if (!MUSIC.el) { MUSIC.el = new Audio(); MUSIC.el.loop = true; }
+  else { MUSIC.el.pause(); URL.revokeObjectURL(MUSIC.el.src); MUSIC.on = false; }
+  MUSIC.el.src = URL.createObjectURL(f); MUSIC.name = f.name.replace(/\.[^.]+$/, ""); musicPick.value = "";
+  musicPlay();
+});
+function musicKey(shift) { if (!MUSIC.el || shift) musicPick.click(); else if (MUSIC.on) musicStop(); else musicPlay(); }
+function musicVol(d) { MUSIC.vol = Math.min(1, Math.max(.05, Math.round((MUSIC.vol + d) * 20) / 20)); if (MUSIC.el && MUSIC.on) musicFade(MUSIC.vol, 200); toast("Гучність музики: " + Math.round(MUSIC.vol * 100) + "%"); }
+
 addEventListener("keydown", e => {
   const k = e.key;
+  if (e.code === "KeyM") { e.preventDefault(); musicKey(e.shiftKey); return; }
+  if (e.code === "BracketLeft" || e.code === "BracketRight") { e.preventDefault(); musicVol(e.code === "BracketLeft" ? -.05 : .05); return; }
   if (["ArrowRight", " ", "PageDown", "Enter"].includes(k)) { e.preventDefault(); next(); }
   else if (["ArrowLeft", "PageUp"].includes(k)) { e.preventDefault(); back(); }
   else if ("fFаА".includes(k)) { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
