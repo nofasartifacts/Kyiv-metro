@@ -12,9 +12,6 @@ html,body{margin:0;height:100%;background:#0b0c10;overflow:hidden;touch-action:m
 #gl,#fb{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block}
 #fb{display:none}
 .draft{position:fixed;top:10px;left:12px;font:12px -apple-system,sans-serif;color:#ffd84d;opacity:.75;z-index:60}
-#notes{position:fixed;right:2vw;bottom:2vh;width:min(440px,40vw);background:#000c;border:1px solid #ffffff22;border-radius:12px;padding:14px 16px;font:15px/1.45 -apple-system,sans-serif;color:#f4f4f1;z-index:55;display:none}
-#notes b{color:#ffd84d}
-#notes{white-space:pre-line;max-height:70vh;overflow:auto}
 #help{position:fixed;left:12px;bottom:8px;font:12px -apple-system,sans-serif;color:#ffffff55;z-index:55;transition:opacity 1s}
 #touch{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:none;gap:6px;z-index:70;transition:opacity .4s}
 body.touch #touch{display:flex}
@@ -30,10 +27,9 @@ body.touch #help{display:none}
 <canvas id="gl"></canvas>
 <canvas id="fb"></canvas>
 <div class="draft">ЧЕРНЕТКА · голоси симульовані · факти не перевірені</div>
-<div id="notes"></div>
-<div id="touch"><button class="arrow" data-a="back" aria-label="Назад">‹</button><button data-a="notes">Нотатки</button><button data-a="end">Вокзальна</button><button data-a="fs" aria-label="На весь екран">⛶</button><button class="arrow" data-a="next" aria-label="Далі">›</button></div>
+<div id="touch"><button class="arrow" data-a="back" aria-label="Назад">‹</button><button data-a="end">Вокзальна</button><button data-a="fs" aria-label="На весь екран">⛶</button><button class="arrow" data-a="next" aria-label="Далі">›</button></div>
 <div id="rotate">↻ Поверніть телефон горизонтально — так слайди більші.<br>Торкніться слайда або свайпніть, щоб гортати.</div>
-<div id="help">→ / пробіл — далі · ← — назад · 1 2 3 — додати голос · N — нотатки · E — одразу на Вокзальну · F — на весь екран</div>
+<div id="help">→ / пробіл — далі · ← — назад · 1 2 3 — додати голос · E — одразу на Вокзальну · F — на весь екран</div>
 <script>
 {
 const LINES = {
@@ -99,16 +95,6 @@ const DIVE_OBJECTS = [
 let DIVE_W = 0;
 for (const o of DIVE_OBJECTS) { const b = SHAPES[o.k].b; o.w = o.h * (b[2] - b[0]) / (b[3] - b[1]); if (DIVE_W) DIVE_W += Math.max(3, o.h * .12); o.x = DIVE_W + o.w / 2; DIVE_W += o.w; }
 
-const STELLA = {"red": ["Червона лінія.\n\nХрещатик\n\nЗвідки назва? \n\n(Пауза) \nВід Хрещатого Яру, який перетинали інші яри. І досі під центром течуть десятки річок у колекторах. ", "Далі - Арсенальна. \nЯк глибоко ми зараз під землею? \n\n(Пауза, потім показ 105 м)\n\nБлизько 105 метрів - одна з найглибших станцій метро у світі. ", "І тут, до речі, класичний київський сценарій: були на Хрещатику, зголодніли, згадали про чудовий фудкорт біля Арсенальної, але дорога туди виявилася настільки довгою, що апетит встиг зникнути. На виході з Арсенальної перекус:  завітайте до Kyiv Food Market - сучасного гастрономічного простору, розташованого в будівлі колишнього військового заводу «Арсенал». Під одним дахом зібрані десятки закладів із різними кухнями та концепціями. Тут можна знайти піцу з печі, бургери, морепродукти, азійські страви та багато іншого. Чудове місце, щоб підкріпитися перед прогулянкою київськими парками.", "Дніпро.\nТут потяг виїжджає з тунелю й іде мостом над річкою. Одна з найатмосферніших станцій метро.", "І Гідропарк. \n\nСкільки островів на Дніпрі в межах Києва?\n\n(Пауза) \n\nПонад 30. За 15 хвилин від центру - піщаний пляж серед зелені. Київ вважають однією з найзеленіших столиць Європи саме завдяки Трухановому, Гідропарку й десяткам парків. "], "blue": ["Синя лінія -в бік історичного центру й Подолу.\n\nКонтрактова площа.\n\nПонад сто років, з кінця 17 ст. на Подолі проходили знамениті Контрактові ярмарки. Звідси й назва Контрактова площа та Контрактовий будинок.", "Далі — Поштова площа.\n\nЩо з’явилося раніше — фунікулер чи електричний трамвай?\n\n(Пауза)\n\nТрамвай. 1892 рік - коні вже не витягували вагони на пагорби. Фунікулер з’явився 1905-го і досі щодня возить людей між Верхнім містом і Подолом.", "І остання на синій - Либідська.\n\nМіф чи факт: річка Либідь досі тече під Києвом?\n\n(Пауза)\n\nФакт. І не лише вона - під містом досі течуть десятки річок."], "green": ["Зелена лінія. Перша зупинка - Золоті Ворота.\n\nМіф чи факти: Золоті Ворота колись були вкриті золотом? \n\n(Пауза на голосування) \n\nНі, не були. Назву взяли від Золотих воріт Константинополя, а слідів позолоти на київських так і не знайшли. Вони були парадним вʼїздом у місто Ярослава Мудрого 1037 року - і цього вже достатньо.", "Далі - Кловська.\nСтанцію назвали на честь місцевості Клов. «Клов» означає «вода» або «волога». І це не просто назва, бо під Києвом течуть десятки підземних річок. Місто буквальної стоїть над річками.", "Далі - Печерська.\nЗвідки назва «Печерська»?\n(Пауза) \nВід печер Києво-Печерської лаври. Лавра і Софіївський собор - у списку ЮНЕСКО. І якщо вже про Софію: на її стінах тисячі давніх графіті - угоди, смерті князів, події міста. Є навіть запис про смерть Ярослава Мудрого.", "І остання на зеленій - Осокорки, Позняки.\n\nСела, які стали Києвом. Лівий берег почали приєднувати лише в 1920-х. Троєщина, Осокорки, Жуляни, Позняки, Бортничі - колись окремі села. Бортничі, до речі, від бортників- лісових бджолярів. Частина Києва з 1988-го."]};
-const NOTES = {
-  intro: "Три лінії: зелена, червона, й синя. На кожній зупинці - факт чи легенда, які можна перевірити прямо зараз. Скануйте QR з другого слайда, голосуйте з телефону, а в кінці побачимо, хто відгадав найбільше. ",
-  qr: "Поїхали ",
-  hub: "Пояснити: ви обираєте лінію метро, ми їдемо нею.",
-  transfer: "Пересадка. Куди далі? ",
-  end: "Київ — місто, яке щоразу відбудовувалося після руйнувань, стоїть над Дніпром і давніми печерами та продовжує рости. Офіційно йому налічують понад 1500 років, хоча дата заснування умовна, а становлення Києва як великого міста історики пов’язують із пізнішими століттями. Та факт лишається фактом: це одне з найдавніших міст Східної Європи, яке досі живе й розвивається.\n\nПриїжджайте в Київ\n\n(Переможець)",
-  handoff: "Передаємо слово наступній команді. Запрошення приїхати в Київ.",
-  station: "Текст для Дена — пише Стелла."
-};
 
 const KIND = { fact: "Факт", quiz: "Квіз", myth: "Міф чи факт", first: "Що було раніше?", closest: "Найближчий виграє" };
 const ANIMALS = ["🦊","🐻","🐼","🐨","🐯","🦁","🐸","🐵","🦉","🐧","🐢","🦔","🐙","🦄","🐝","🐞","🦋","🐳","🐬","🦒","🐘","🦓","🐿️","🦜","🐺","🐰"];
@@ -175,7 +161,6 @@ const hashN = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; retu
 const live = document.createElement("canvas"), ctx = live.getContext("2d");
 const snap = document.createElement("canvas"), sctx = snap.getContext("2d");
 const glc = document.getElementById("gl"), fb = document.getElementById("fb"), fctx = fb.getContext("2d");
-const notesEl = document.getElementById("notes");
 let W = 0, H = 0, U = 1, MX = 0;
 
 // ---------- WebGL ----------
@@ -254,10 +239,8 @@ function resize() {
   if (portrait) {
     tb.style.top = top + bh + 16 + "px"; tb.style.bottom = "auto";
     ro.style.top = top + bh + 80 + "px";
-    Object.assign(notesEl.style, { left: "12px", right: "12px", width: "auto", top: top + bh + 156 + "px", bottom: "auto", maxHeight: Math.max(120, vh - top - bh - 176) + "px", overflow: "auto" });
   } else {
     tb.style.top = "auto"; tb.style.bottom = "";
-    Object.assign(notesEl.style, { left: "", right: "", width: "", top: "", bottom: "", maxHeight: "", overflow: "" });
   }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let w = bw * dpr, h = bh * dpr;
@@ -361,7 +344,7 @@ function trans(kind, mutate, dur = DUR[kind], extra = {}) {
 function go(next, kind = "fade") {
   hist.push(S);
   next.t0 = performance.now();
-  return trans(kind, () => { S = next; updateNotes(); if (next.screen === "end") liveFinal(); });
+  return trans(kind, () => { S = next; if (next.screen === "end") liveFinal(); });
 }
 function back() {
   if (busy || !hist.length) return;
@@ -370,7 +353,6 @@ function back() {
   trans("fade", () => {
     S = { screen: prev.screen, line: prev.line, idx: prev.idx, t0: performance.now() };
     if (S.screen === "hub") { visited.clear(); hist.filter(h => h.screen === "station").forEach(h => visited.add(h.line)); }
-    updateNotes();
   }, 700);
 }
 
@@ -1353,13 +1335,6 @@ async function stationNext(s) {
   }
 }
 
-function updateNotes() {
-  let t = NOTES[S.screen] || "";
-  if (S.screen === "hub" && visited.size) t = NOTES.transfer;
-  if (S.screen === "station") t = (STELLA[S.line] && STELLA[S.line][S.idx]) || `${LINES[S.line].stations[S.idx].name}: ${NOTES.station}`;
-  notesEl.innerHTML = "<b>Нотатки для спікера</b><br>";
-  notesEl.appendChild(document.createTextNode(t));
-}
 
 // ---------- render loop ----------
 function frame(now) {
@@ -1388,7 +1363,6 @@ function frame(now) {
 const walls0 = walls;
 addEventListener("resize", resize);
 resize();
-updateNotes();
 requestAnimationFrame(frame);
 liveInit();
 Promise.race([
@@ -1400,7 +1374,6 @@ addEventListener("keydown", e => {
   const k = e.key;
   if (["ArrowRight", " ", "PageDown", "Enter"].includes(k)) { e.preventDefault(); next(); }
   else if (["ArrowLeft", "PageUp"].includes(k)) { e.preventDefault(); back(); }
-  else if ("nNтТ".includes(k)) notesEl.style.display = notesEl.style.display === "block" ? "none" : "block";
   else if ("fFаА".includes(k)) { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
   else if (["1", "2", "3", "4"].includes(k) && active) active.add(+k - 1);
   else if ((k === "R" || k === "К") && e.shiftKey) liveReset();
@@ -1417,14 +1390,12 @@ touchBar.addEventListener("click", e => {
   const a = e.target.closest("button")?.dataset.a;
   if (a === "next") next();
   else if (a === "back") back();
-  else if (a === "notes") notesEl.style.display = notesEl.style.display === "block" ? "none" : "block";
   else if (a === "end") { if (!busy && S.screen !== "end" && S.screen !== "handoff") { if (active) active.cancel(); go({ screen: "end" }, "tunnel"); } }
   else if (a === "fs") { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); else document.exitFullscreen?.(); }
 });
-notesEl.addEventListener("click", e => e.stopPropagation());
 addEventListener("touchstart", e => { const t = e.changedTouches[0]; tx0 = t.clientX; ty0 = t.clientY; showBar(); }, { passive: true });
 addEventListener("touchend", e => {
-  if (e.target.closest && e.target.closest("#touch, #notes")) return;
+  if (e.target.closest && e.target.closest("#touch")) return;
   const t = e.changedTouches[0], dx = t.clientX - tx0, dy = t.clientY - ty0;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { lastSwipe = Date.now(); if (dx < 0) next(); else back(); }
 }, { passive: true });
