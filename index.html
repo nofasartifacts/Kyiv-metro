@@ -587,13 +587,38 @@ function dStation(now) {
 }
 
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-const PHOTO_DIR = "photos/", PHOTO_CREDITS = {}, PHOTO = {};
+const PHOTO_DIR = "photos/", PHOTO = {};
+const COMMONS = {
+  "khreshchatyk": { hash: "f/f2", file: "Kiev_-_Khreshchatyk.jpg", credit: "Фото: Tiia Monto · CC BY-SA 3.0 · Wikimedia Commons" },
+  "food-market-1": { hash: "a/a1", file: "Киев,_2020_(16).jpg", credit: "Фото: V_Sykov · CC BY 2.0 · Wikimedia Commons" },
+  "kontraktova": { hash: "6/63", file: "Контрактовий_будинок_(Київ)_001.JPG", credit: "Фото: Kiyanka · CC BY-SA 4.0 · Wikimedia Commons" },
+  "lybid": { hash: "d/d3", file: "Лыбедь_после_сильного_дождя_-_Lybid_river_after_a_heavy_rain_-_panoramio.jpg", credit: "Фото: Matvey Andreyev · CC BY 3.0 · Wikimedia Commons" },
+  "zoloti-vorota": { hash: "8/8a", file: "Golden_Gate_Kiev_2018_G1.jpg", credit: "Фото: George Chernilevsky · суспільне надбання · Wikimedia Commons" }
+};
+function photoUrls(name) {
+  const list = [{ src: PHOTO_DIR + name + ".jpg", credit: "" }], c = COMMONS[name];
+  if (c) {
+    const f = encodeURIComponent(c.file), path = "/wikipedia/commons/thumb/" + c.hash + "/" + f + "/1280px-" + f;
+    list.push({ src: "https://thumb.wikimedia.org" + path, credit: c.credit },
+              { src: "https://upload.wikimedia.org" + path, credit: c.credit },
+              { src: "https://upload.wikimedia.org/wikipedia/commons/" + c.hash + "/" + f, credit: c.credit });
+  }
+  return list;
+}
 function photoGet(name) {
   let p = PHOTO[name];
   if (!p) {
-    p = PHOTO[name] = { ok: false, img: new Image(), credit: PHOTO_CREDITS[name] || "" };
-    p.img.onload = () => { p.ok = true; };
-    p.img.src = PHOTO_DIR + name + ".jpg";
+    p = PHOTO[name] = { ok: false, img: null, credit: "" };
+    const urls = photoUrls(name);
+    const tryNext = i => {
+      if (i >= urls.length) return;
+      const im = new Image();
+      if (/^https?:/.test(urls[i].src)) im.crossOrigin = "anonymous";
+      im.onload = () => { p.img = im; p.credit = urls[i].credit; p.ok = true; };
+      im.onerror = () => tryNext(i + 1);
+      im.src = urls[i].src;
+    };
+    tryNext(0);
   }
   return p;
 }
