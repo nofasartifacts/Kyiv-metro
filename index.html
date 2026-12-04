@@ -484,7 +484,8 @@ function dIntro(now) {
   if (t > 2) for (const [a, b] of [[.6, .76], [.72, .76], [.72, .84]]) { ctx.beginPath(); ctx.arc(a * W, b * H, 1.5 * U, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = .5 * U; ctx.strokeStyle = "#08090c"; ctx.stroke(); }
   pill("Інтергромадська ніч", MX, 16 * U, "#ffffff22");
   T("КИЇВ", MX - .6 * U, 50 * U, 24 * U, { w: 800, disp: true });
-  para("Три лінії: зелена, червона й синя. На кожній зупинці — факт чи легенда, які можна перевірити прямо зараз.", MX, 56 * U, 2.6 * U, Math.min(W - 2 * MX, 105 * U), { color: "#aab0bb" });
+  const ih = para("Три лінії: зелена, червона й синя. На кожній зупинці — факт чи легенда, які можна перевірити прямо зараз.", MX, 56 * U, 2.6 * U, Math.min(W - 2 * MX, 105 * U), { color: "#aab0bb" });
+  T("Від Стелли, Денчика та Фаріда", MX, 56 * U + ih + 2.4 * U, 2.6 * U, { w: 700, base: "top" });
   ctx.globalAlpha = .55 + .45 * Math.sin(t * 3);
   T("Обережно, двері зачиняються  →", MX, 88 * U, 2.6 * U, { w: 600 });
   ctx.globalAlpha = 1;
