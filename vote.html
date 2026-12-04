@@ -58,7 +58,7 @@ async function fb(method, path, body) {
 }
 let pid = store.get("kv_pid");
 if (!pid) { pid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set("kv_pid", pid); }
-let me = null, live = null, liveKey = "", picked = {}, lastResultKey = "";
+let me = null, live = null, liveKey = "", picked = {}, pre = {}, lastResultKey = "";
 try { me = JSON.parse(store.get("kv_me") || "null"); } catch (e) { me = null; }
 
 async function join(session) {
@@ -86,6 +86,7 @@ function render() {
   }
   if (live.kind === "final") return renderFinal(m);
   if (live.result) return renderResult(m);
+  if (live.kind === "preview") return renderPreview(m);
   if (!live.open) {
     m.innerHTML = `<div class="big"><h1>Час вийшов</h1><p class="hint">${picked[live.qid] !== undefined ? "Вашу відповідь прийнято." : "Цього разу без вашої відповіді."}<br>Дивіться на екран.</p></div>`;
     return;
@@ -101,6 +102,8 @@ function render() {
       try { await send(i); $("msg").className = "msg ok"; $("msg").textContent = "Голос прийнято"; }
       catch (e) { $("msg").className = "msg err"; $("msg").textContent = "Не вдалося надіслати. Спробуйте ще раз."; }
     }));
+    const p0 = live.pv && pre[live.pv];
+    if (p0 && p0.i !== undefined && picked[live.qid] === undefined) { const b = m.querySelector(`.opt[data-i="${p0.i}"]`); if (b) b.click(); }
     return;
   }
   if (live.kind === "guess") {
@@ -117,8 +120,37 @@ function render() {
     $("go").addEventListener("click", go);
     inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
     inp.addEventListener("input", () => { msg.className = "msg"; msg.textContent = ""; });
+    const p0 = live.pv && pre[live.pv];
+    if (p0 && p0.v !== undefined && picked[live.qid] === undefined) { inp.value = p0.v; go(); }
     return;
   }
+}
+function renderPreview(m) {
+  const pv = live.pv || "", p0 = pre[pv] || {};
+  const note = "Голосування почнеться, коли ведучий дочитає питання. Відповідь можна обрати вже зараз — ми надішлемо її на старті.";
+  if (live.pk === "guess") {
+    const min = +live.min, max = +live.max, unit = live.unit ? " " + live.unit : "";
+    m.innerHTML = `<h1>${esc(live.title || "Ваша відповідь")}</h1><p class="hint">Число від ${min} до ${max}${esc(unit)}. ${note}</p>
+      <div class="row"><input id="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="${min}–${max}" value="${p0.v ?? ""}"><button class="btn" id="go">Зберегти</button></div><div class="msg${p0.v !== undefined ? " ok" : ""}" id="msg">${p0.v !== undefined ? `Збережено: ${p0.v}${esc(unit)}` : ""}</div>`;
+    const inp = $("num"), msg = $("msg");
+    const save = () => {
+      const v = Math.round(Number(String(inp.value).replace(",", ".")));
+      if (!inp.value || !isFinite(v) || v < min || v > max) { msg.className = "msg err"; msg.textContent = `Введіть число від ${min} до ${max}`; return; }
+      pre[pv] = { v }; msg.className = "msg ok"; msg.textContent = `Збережено: ${v}${unit}. Надішлемо на старті.`; inp.blur();
+    };
+    $("go").addEventListener("click", save);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
+    return;
+  }
+  const cols = live.colors || [];
+  m.innerHTML = `<h1>${esc(live.title || "Питання")}</h1><p class="hint">${note}</p>` +
+    (live.options || []).map((o, i) => `<button class="opt${p0.i === i ? " sel" : ""}" style="--c:${/^#[0-9a-f]{3,8}$/i.test(cols[i] || "") ? cols[i] : "#888"}" data-i="${i}">${esc(o)}</button>`).join("") +
+    `<div class="msg${p0.i !== undefined ? " ok" : ""}" id="msg">${p0.i !== undefined ? "Збережено. Надішлемо на старті." : ""}</div>`;
+  m.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.i; pre[pv] = { i };
+    m.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", +x.dataset.i === i));
+    $("msg").className = "msg ok"; $("msg").textContent = "Збережено. Надішлемо на старті.";
+  }));
 }
 async function myScore() { try { return (await fb("GET", `scores/${live.session}/${pid}`)) || 0; } catch (e) { return null; } }
 async function renderResult(m) {
@@ -175,7 +207,7 @@ async function tick() {
     if (!me || me.session !== l.session) await join(l.session);
     showMe();
     const resultKey = l && l.result ? l.qid + ":" + JSON.stringify(l.result) : "";
-    const key = JSON.stringify(l && { k: l.kind, q: l.qid, o: l.open, r: resultKey, top: l.top && l.top.length });
+    const key = JSON.stringify(l && { k: l.kind, q: l.qid, p: l.pv, o: l.open, r: resultKey, top: l.top && l.top.length });
     if (key !== liveKey) { liveKey = key; live = l || {}; if (me) render(); }
   } catch (e) { setNet(false); }
   setTimeout(tick, 1000);

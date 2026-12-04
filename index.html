@@ -50,13 +50,20 @@ const LINES = {
   blue: { name: "Синя лінія", sub: "Старий Київ", color: "#1C6FC2", stations: [
     { name: "Контрактова площа", kind: "fact", title: "Контрактові ярмарки",
       body: ["Понад сто років, з кінця XVIII століття, на Подолі проходили Контрактові ярмарки.",
-             "Звідси назви Контрактова площа і Контрактовий будинок."], photos: ["kontraktova"] },
+             "Звідси назви Контрактова площа і Контрактовий будинок.",
+             "Близько 1700 року Київ був трьома окремими містами: Поділ, Верхнє місто і Печерськ. Поділ мав власне самоврядування, Печерськом володіла Лавра."], photos: ["kontraktova"] },
     { name: "Поштова площа", kind: "first", art: "funicular", title: "Що з’явилося раніше?",
       options: ["Фунікулер", "Електричний трамвай"], answer: 1,
       reveal: "Трамвай — 1892 рік (коні не витягували вагони на пагорби). Фунікулер — 1905." },
     { name: "Либідська", kind: "myth", title: "Міф чи факт?", statement: "Річка Либідь досі тече під Києвом.",
       options: ["Міф", "Факт"], answer: 1,
-      reveal: "Факт. Із 17 км Либеді в природному руслі лишилися сотні метрів — решта в бетоні й колекторах. Клов і Глибочиця теж течуть у колекторах.", photos: ["lybid"] }
+      reveal: "Факт. Із 17 км Либеді в природному руслі лишилися сотні метрів — решта в бетоні й колекторах. Клов і Глибочиця теж течуть у колекторах.", photos: ["lybid"] },
+    { name: "Либідська · легенда", kind: "fact", title: "Засновники Києва",
+      body: ["За «Повістю минулих літ», Київ заснували брати Кий, Щек, Хорив і їхня сестра Либідь.",
+             "Місто назвали на честь Кия. Пагорби Щекавиця і Хоривиця — на честь Щека й Хорива.",
+             "За легендою, річка Либідь утворилася зі сліз сестри.",
+             "Рік 482 — умовний: 1982 − 1500. У літописах його немає. До 1500-річчя у 1982 році відкрили пам’ятник засновникам (на фото)."],
+      photos: ["zasnovnyky-1", "zasnovnyky-2"] }
   ]},
   green: { name: "Зелена лінія", sub: "Легенди і нове місто", color: "#1F9D55", stations: [
     { name: "Золоті ворота", kind: "myth", title: "Міф чи факт?", statement: "Золоті ворота колись були вкриті золотом.",
@@ -140,6 +147,29 @@ function liveOpen(meta, onAnswers) {
   es.addEventListener("put", on); es.addEventListener("patch", on);
   LIVE.es = es;
   return qid;
+}
+const QR_Q = { title: "Тест: ви були в Києві?", options: ["Так", "Ще ні"], colors: ["#4ade80", "#ffd84d"] };
+function questionMeta(s) {
+  if (s.screen === "qr") return { kind: "vote", ...QR_Q };
+  if (s.screen === "hub") {
+    if (!s.list) s.list = lineOptions();
+    if (s.list.length === 1 && s.list[0].key === "end") return null;
+    return { kind: "vote", title: "Куди їдемо?", options: s.list.map(l => l.label), colors: s.list.map(l => l.color) };
+  }
+  if (s.screen === "station") {
+    const L = LINES[s.line], st = L.stations[s.idx];
+    if (st.kind === "fact") return null;
+    if (st.kind === "closest") return { kind: "guess", title: st.title, min: st.min, max: st.max, unit: st.dive ? "м" : "" };
+    return { kind: "vote", title: st.statement || st.title, options: st.options, colors: st.options.map(() => L.color) };
+  }
+  return null;
+}
+function livePreview(s) {
+  if (!LIVE.on) return;
+  const m = questionMeta(s); if (!m) return;
+  s.pv = `${LIVE.session}-p${++LIVE.n}`;
+  const { kind, ...rest } = m;
+  fbReq("PUT", "live", { session: LIVE.session, kind: "preview", pk: kind, pv: s.pv, t: Date.now(), ...rest }).catch(() => {});
 }
 function liveClose() { if (LIVE.es) { LIVE.es.close(); LIVE.es = null; } livePatch({ open: false }); }
 function addPoints(key, who, pts) {
@@ -344,7 +374,7 @@ function trans(kind, mutate, dur = DUR[kind], extra = {}) {
 function go(next, kind = "fade") {
   hist.push(S);
   next.t0 = performance.now();
-  return trans(kind, () => { S = next; if (next.screen === "end") liveFinal(); setTimeout(() => autoStart(next), 0); });
+  return trans(kind, () => { S = next; if (next.screen === "end") liveFinal(); livePreview(next); });
 }
 function back() {
   if (busy || !hist.length) return;
@@ -352,13 +382,14 @@ function back() {
   const prev = hist.pop();
   trans("fade", () => {
     S = { screen: prev.screen, line: prev.line, idx: prev.idx, t0: performance.now() };
+    livePreview(S);
     if (S.screen === "hub") { visited.clear(); hist.filter(h => h.screen === "station").forEach(h => visited.add(h.line)); }
   }, 700);
 }
 
-function startVote(n, seconds = 10, voters = 26, meta = null) {
+const VOTE_SEC = 10, READY = `Готуйтеся: ${VOTE_SEC} секунд на відповідь`;
+function startVote(n, seconds = VOTE_SEC, voters = 26, meta = null) {
   const isLive = LIVE.on && meta;
-  if (isLive) seconds = Math.max(seconds, 20);
   const v = { counts: Array(n).fill(0), shown: Array(n).fill(0), left: seconds * 4, done: false, win: -1, weights: Array.from({ length: n }, () => .4 + Math.random()), manual: Array(n).fill(0), answers: {}, live: !!isLive };
   if (isLive) liveOpen({ kind: "vote", ...meta }, ans => { v.answers = ans; const c = v.manual.slice(); for (const k in ans) { const a = ans[k]; if (a && Number.isInteger(a.v) && a.v >= 0 && a.v < n) c[a.v]++; } if (!v.done) v.counts = c; });
   return new Promise(res => {
@@ -376,8 +407,8 @@ function startVote(n, seconds = 10, voters = 26, meta = null) {
 }
 function startGuesses(st, n = 16) {
   const isLive = LIVE.on;
-  const g = { list: [], left: isLive ? 100 : 40, done: false, live: isLive };
-  if (isLive) liveOpen({ kind: "guess", title: st.title, min: st.min, max: st.max, unit: st.dive ? "м" : "" }, ans => {
+  const g = { list: [], left: VOTE_SEC * 4, done: false, live: isLive };
+  if (isLive) liveOpen({ kind: "guess", title: st.title, min: st.min, max: st.max, unit: st.dive ? "м" : "", pv: S.pv || "" }, ans => {
     if (g.done) return;
     g.list = Object.entries(ans).filter(([k, a]) => a && Number.isFinite(a.v)).map(([k, a]) => ({ pid: k, who: String(a.who || "?").slice(0, 16), v: Math.round(a.v), t: a.t || 0 })).sort((a, b) => a.t - b.t);
   });
@@ -485,11 +516,9 @@ function dQr(now) {
     T(s2, rx + 6 * U, yy + 1.9 * U, 2.6 * U, { base: "middle", maxW: rw - 7 * U });
   });
   if (LIVE.on) T(`Підключено телефонів: ${LIVE.phones}`, rx, y + 27 * U, 2.2 * U, { color: "#4ade80", w: 600 });
-  if (S.phase) {
-    T("Тест: ви були в Києві?", rx, y + 31 * U, 3 * U, { w: 700 });
-    drawOptions(["Так", "Ще ні"], ["#4ade80", "#ffd84d"], rx, y + 34 * U, rw, S.vote);
-    if (S.vote) T(voteStatus(S.vote), rx, y + 55 * U, 2 * U, { color: "#9aa0ab", base: "top" });
-  }
+  T(QR_Q.title, rx, y + 31 * U, 3 * U, { w: 700 });
+  drawOptions(QR_Q.options, QR_Q.colors, rx, y + 34 * U, rw, S.vote);
+  T(S.vote ? voteStatus(S.vote) : S.phase ? "" : READY, rx, y + 55 * U, 2 * U, { color: S.vote ? "#9aa0ab" : "#c3c8d0", base: "top" });
 }
 
 function lineOptions() {
@@ -539,7 +568,7 @@ function dHub(now) {
   lab("Червона", [60, 270], "left"); lab("Синя", [545, 60], "left"); lab("Зелена", [930, 560], "right");
   const rx = mx + mw + 4 * U, rw = W - MX - rx;
   const res = drawOptions(S.list.map(l => l.label), S.list.map(l => l.color), rx, 32 * U, rw, S.vote, { rowH: 8.5 * U, size: 2.4 * U });
-  T(S.vote ? voteStatus(S.vote) : S.list.length === 1 && S.list[0].key === "end" ? "→ — їдемо на Вокзальну" : "→ — почати голосування", rx, res.bottom + 1 * U, 2 * U, { color: "#9aa0ab", base: "top" });
+  T(S.vote ? voteStatus(S.vote) : S.list.length === 1 && S.list[0].key === "end" ? "→ — їдемо на Вокзальну" : READY, rx, res.bottom + 1 * U, 2 * U, { color: "#9aa0ab", base: "top" });
 }
 
 function dStation(now) {
@@ -567,7 +596,7 @@ function dStation(now) {
       y += 5 * U;
       let cx = x, cy = y;
       for (const it of g.list) { const s2 = it.who; const pw = measure(s2, 1.9 * U, 700) + 3 * U; if (cx + pw > x + w) { cx = x; cy += 4.6 * U; } pill(s2, cx, cy, "#ffd84d", "left", 1.9 * U, "#111"); cx += pw + 1 * U; }
-    } else if (!s.guess) T("→ — почати", x, y, 2.2 * U, { color: "#9aa0ab", base: "top" });
+    } else if (!s.guess) T(READY, x, y, 2.2 * U, { color: "#c3c8d0", base: "top" });
     if (s.isl) dIslands(s, st, x, y, w, now);
   } else {
     if (st.statement) y += para(st.statement, x, y, 3.8 * U, w, { w: 800 }) + 2 * U;
@@ -578,6 +607,7 @@ function dStation(now) {
     const res = drawOptions(st.options, st.options.map(() => L.color), x, y, ow, s.vote, { answer: s.revealed ? st.answer : -1, reserve: s.revealed ? st.answer : -1 });
     s.stampXY = [x + ow - 15 * U, res.rows[st.answer]];
     if (s.vote) T(voteStatus(s.vote), x, res.bottom, 2 * U, { color: "#9aa0ab", base: "top" });
+    else if (!s.phase) T(READY, x, res.bottom, 2 * U, { color: "#c3c8d0", base: "top" });
     if (s.revealed) {
       stamp(s.stampXY[0], s.stampXY[1], 6 * U, now, s.revealT);
       const lines = wrapLines(st.reveal, 2.6 * U, ow - 6 * U, 600), lh = 2.6 * U * 1.3, h = lines.length * lh + 3 * U, ry = res.bottom + 4 * U;
@@ -607,6 +637,8 @@ const COMMONS = {
   "vokzalna-1": { hash: "8/8e", file: "Вокзал_залізничний_5.jpg", credit: "Фото: Волтарс · CC BY-SA 4.0 · Wikimedia Commons" },
   "vokzalna-2": { hash: "6/62", file: "Вокзал_залізничний_1.jpg", credit: "Фото: Волтарс · CC BY-SA 4.0 · Wikimedia Commons" }
 };
+COMMONS["zasnovnyky-1"] = { hash: "c/c2", file: "Founders_of_Kiev_-_002.jpg", credit: "Фото: Roland Geider · CC BY-SA 3.0 · Wikimedia Commons" };
+COMMONS["zasnovnyky-2"] = { hash: "2/2f", file: "Founders_of_Kiev.jpg", credit: "Фото: Alexander Noskin · CC BY-SA 2.5 · Wikimedia Commons" };
 const END_PHOTOS = ["vokzalna-1", "vokzalna-2"];
 function photoUrls(name) {
   const list = [{ src: PHOTO_DIR + name + ".jpg", credit: "" }], c = COMMONS[name];
@@ -1369,24 +1401,18 @@ async function next() {
 }
 async function qrVote(s) {
   s.phase = "run";
-  const w = await startVote(2, LIVE.on ? 60 : 10, 26, { title: "Тест: ви були в Києві?", options: ["Так", "Ще ні"], colors: ["#4ade80", "#ffd84d"] });
+  const w = await startVote(2, VOTE_SEC, 26, { ...QR_Q, pv: s.pv || "" });
   if (S === s) { s.phase = "done"; livePatch({ result: { type: "vote", label: ["Так", "Ще ні"][w] } }); }
 }
 async function hubVote(s) {
   s.phase = "run";
-  const win = await startVote(s.list.length, 10, 26, { title: "Куди їдемо?", options: s.list.map(l => l.label), colors: s.list.map(l => l.color) });
+  const win = await startVote(s.list.length, VOTE_SEC, 26, { title: "Куди їдемо?", options: s.list.map(l => l.label), colors: s.list.map(l => l.color), pv: s.pv || "" });
   if (S !== s) return;
   livePatch({ result: { type: "vote", label: s.list[win].label } });
   await sleep(1200); if (S !== s) return;
   const pick = s.list[win];
   if (pick.key === "end") go({ screen: "end" }, "tunnel");
   else { visited.add(pick.key); go({ screen: "station", line: pick.key, idx: 0 }, "flaps"); }
-}
-function autoStart(s) {
-  if (S !== s || s.phase) return;
-  if (s.screen === "qr") qrVote(s);
-  else if (s.screen === "hub") { if (!s.list) s.list = lineOptions(); if (!(s.list.length === 1 && s.list[0].key === "end")) hubVote(s); }
-  else if (s.screen === "station" && LINES[s.line].stations[s.idx].kind !== "fact") stationNext(s);
 }
 async function stationNext(s) {
   const L = LINES[s.line], st = L.stations[s.idx];
@@ -1409,7 +1435,7 @@ async function stationNext(s) {
       if (best) { addPoints(best.pid || best.who, best.who, 2); livePatch({ result: { type: "closest", winner: best.pid || null, who: best.who, v: best.v, value: st.value, unit: st.dive ? "м" : "" } }); }
     }
   } else {
-    await startVote(st.options.length, 10, 26, { title: st.statement || st.title, options: st.options, colors: st.options.map(() => L.color) }); if (S !== s) return;
+    await startVote(st.options.length, VOTE_SEC, 26, { title: st.statement || st.title, options: st.options, colors: st.options.map(() => L.color), pv: s.pv || "" }); if (S !== s) return;
     const v = s.vote;
     s.phase = "anim"; await sleep(600); if (S !== s) return;
     const c = s.stampXY || [W / 2, H / 2];
